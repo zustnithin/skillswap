@@ -1,0 +1,36 @@
+{
+  "name": "skillswap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SkillSwap — learn skills by teaching skills. A peer-to-peer skill-exchange platform with matching, scheduling, and realtime chat.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "build:api": "npm run build --workspace=@skillswap/api",
+    "build:web": "npm run build --workspace=@skillswap/web",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run prisma:migrate --workspace=@skillswap/api --if-present",
+    "db:seed": "npm run prisma:seed --workspace=@skillswap/api --if-present",
+    "db:studio": "npm run prisma:studio --workspace=@skillswap/api --if-present",
+    "db:up": "docker compose up -d",
+    "dev": "npm run dev:api & npm run dev:web",
+    "dev:api": "npm run start:dev --workspace=@skillswap/api",
+    "dev:web": "npm run dev --workspace=@skillswap/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "node --import tsx --test tests/matching.scoring.test.ts tests/api-contract.test.ts",
+    "test:matching": "node --import tsx --test tests/matching.scoring.test.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

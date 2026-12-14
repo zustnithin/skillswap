@@ -1,0 +1,50 @@
+# SkillSwap local infrastructure: PostgreSQL + Redis.
+# The web and API apps run on the host during development (npm run dev);
+# only their stateful dependencies run in Docker.
+#
+#   docker compose up -d     # start
+#   docker compose ps        # check health
+#   docker compose down      # stop (data survives in named volumes)
+#   docker compose down -v   # stop and delete all local data
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: skillswap-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skillswap
+      POSTGRES_PASSWORD: skillswap
+      POSTGRES_DB: skillswap
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillswap -d skillswap"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7
+    container_name: skillswap-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  postgres_data:
+    name: skillswap_postgres_data
+  redis_data:
+    name: skillswap_redis_data
