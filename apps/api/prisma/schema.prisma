@@ -1,0 +1,170 @@
+// SkillSwap — PostgreSQL schema. Set DATABASE_URL in the environment.
+// Dev example (no real secret): postgresql://skillswap:skillswap@localhost:5432/skillswap
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Mode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile          Profile?
+  teachSkills      UserTeachSkill[]
+  learnSkills      UserLearnSkill[]
+  messages         Message[]
+  notifications    Notification[]
+  reviewsGiven     Review[]         @relation("ReviewAuthor")
+  reviewsReceived  Review[]         @relation("ReviewSubject")
+  blocksMade       Block[]          @relation("BlockBlocker")
+  blocksReceived   Block[]          @relation("BlockBlocked")
+  refreshTokens    RefreshToken[]
+
+  @@index([role])
+}
+
+model Profile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName  String
+  bio          String?
+  avatarUrl    String?
+  location     String?
+  timezone     String   @default("Asia/Kolkata")
+  availability String?
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  skills      Skill[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Skill {
+  id            String           @id @default(cuid())
+  name          String
+  slug          String           @unique
+  description   String?
+  categoryId    String
+  category      Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  teachEntries  UserTeachSkill[]
+  learnEntries  UserLearnSkill[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+model UserTeachSkill {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId         String
+  skill           Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level           SkillLevel @default(INTERMEDIATE)
+  mode            Mode       @default(ONLINE)
+  description     String?
+  yearsExperience Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@unique([userId, skillId])
+  @@index([skillId])
+  @@index([mode])
+}
+
+model UserLearnSkill {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId     String
+  skill       Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level       SkillLevel @default(BEGINNER)
+  mode        Mode       @default(ONLINE)
+  goal        String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([userId, skillId])
+  @@index([skillId])
+  @@index([mode])
+}
+
+model Review {
+  id            String       @id @default(cuid())
+  authorId      String
+  author        User         @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subjectId     String
+  subject       User         @relation("ReviewSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  swapRequestId String?
+  rating        Int
+  comment       String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([authorId, swapRequestId])
+  @@index([subjectId, createdAt])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, expiresAt])
+}
